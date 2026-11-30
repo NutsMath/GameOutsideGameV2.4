@@ -321,8 +321,9 @@
             },
             {
                 description: '<img src="images/level3.jpg" alt="Level 3 Image">', 
-                validPasswords: ["You are number one","You are number one."],
-                warningPassword: "you are number one",
+                validPasswords: ["You are number one."],
+                caseSensitive: true,
+                warningPassword: "you are number one", "You are number one",
                 warningMessage: "ตกแกรมม่าอ่อ พิมพ์ให้ถูกดิ๊"
             }
         ];
@@ -363,39 +364,51 @@
             startLighthouseFinale();
         }
 
-        function checkPassword() {
-            resultEl.textContent = "";
-            const userInput = passwordInputEl.value.trim();
+function checkPassword() {
+    resultEl.textContent = "";
+    const userInput = passwordInputEl.value.trim();
+    const levelData = levels[currentLevel];
 
-            // กรณีมี warningPassword (เผื่อไว้ตามโค้ดเดิม)
-            if (levels[currentLevel].warningPassword && userInput === levels[currentLevel].warningPassword) {
-                resultEl.textContent = levels[currentLevel].warningMessage;
-                resultEl.className = "warning";
-                return;
-            }
+    // 1. ตรวจคำตอบที่ถูกต้อง
+    const isCorrect = levelData.validPasswords.some((valid) => {
+        if (levelData.caseSensitive) {
+            return valid === userInput;
+        }
+        return valid === userInput || valid.toLowerCase() === userInput.toLowerCase();
+    });
 
-            // ตรวจสอบรหัสผ่าน (เปรียบเทียบแบบตรงตัวและแบบไม่สนตัวพิมพ์เล็ก-ใหญ่ในกรณีภาษาอังกฤษ)
-            const isCorrect = levels[currentLevel].validPasswords.some(
-                (valid) => valid === userInput || valid.toLowerCase() === userInput.toLowerCase()
-            );
+    if (isCorrect) {
+        resultEl.textContent = `ผ่าน LEVEL ${currentLevel + 1} แล้ว! คุณตอบผิดไปทั้งหมด ${attempts[currentLevel]} ครั้ง`;
+        resultEl.className = "correct";
+        currentLevel++;
 
-            if (isCorrect) {
-                resultEl.textContent = `ผ่าน LEVEL ${currentLevel + 1} แล้ว! คุณตอบผิดไปทั้งหมด ${attempts[currentLevel]} ครั้ง`;
-                resultEl.className = "correct";
-                currentLevel++;
+        if (currentLevel < levels.length) {
+            updateLevelText();
+        } else {
+            showSummary();
+        }
+        passwordInputEl.value = "";
+        return;
+    }
 
-                if (currentLevel < levels.length) {
-                    updateLevelText();
-                } else {
-                    showSummary();
-                }
-            } else {
-                attempts[currentLevel]++;
-                resultEl.textContent = `รหัสผ่านผิด! คุณตอบผิดไปแล้ว ${attempts[currentLevel]} ครั้ง`;
-                resultEl.className = "incorrect";
-            }
+    // 2. ถ้าไม่ผ่าน ตรวจว่าเข้าข่ายเตือนเรื่องตัวพิมพ์ใหญ่-เล็ก / จุดท้ายประโยคไหม
+    if (
+        levelData.warningPassword &&
+        (userInput.toLowerCase() === levelData.warningPassword.toLowerCase() ||
+         userInput.toLowerCase() === levelData.warningPassword.toLowerCase() + ".")
+    ) {
+        resultEl.textContent = levelData.warningMessage;
+        resultEl.className = "warning";
+        passwordInputEl.value = "";
+        return;
+    }
 
-            passwordInputEl.value = "";
+    // 3. ตอบผิดทั่วไป
+    attempts[currentLevel]++;
+    resultEl.textContent = `รหัสผ่านผิด! คุณตอบผิดไปแล้ว ${attempts[currentLevel]} ครั้ง`;
+    resultEl.className = "incorrect";
+    passwordInputEl.value = "";
+}
         }
 
         checkButtonEl.addEventListener("click", checkPassword);
